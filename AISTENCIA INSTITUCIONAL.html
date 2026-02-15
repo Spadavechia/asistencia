@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#050505">
+    <title>QUANTUM OS | ULTIMATE v3.0</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-auth-compat.js"></script> <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-storage-compat.js"></script> <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    
+   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Orbitron:wght@700&family=Homemade+Apple&display=swap" rel="stylesheet">
+    
+<link rel="manifest" id="my-manifest" href="manifest.json">
+
+    <style>
+        /* ESTILOS ORIGINALES CONSERVADOS */
+        :root { 
+            --primary: #00f2ff; --accent: #7000ff; --bg: #050505; 
+            --panel: rgba(18, 18, 23, 0.8); --border: rgba(255, 255, 255, 0.08);
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: #e2e8f0; min-height: 100vh; overflow-x: hidden; position: relative; }
+
+        #bg-watermark {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 60vh; height: 60vh; opacity: 0.05; pointer-events: none; z-index: -1;
+            background-size: contain; background-repeat: no-repeat; background-position: center;
+            filter: grayscale(1) blur(2px);
+        }
+
+        #network-status {
+            position: fixed; top: 20px; right: 20px;
+            padding: 10px 20px; border-radius: 50px;
+            font-size: 0.75rem; font-weight: 700;
+            display: flex; align-items: center; gap: 8px;
+            z-index: 10000; backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .online { background: rgba(16, 185, 129, 0.15); color: var(--success); border-color: var(--success) !important; }
+        .offline { background: rgba(239, 68, 68, 0.15); color: var(--danger); border-color: var(--danger) !important; }
+        
+        .view { display: none; padding: 40px; width: 100%; max-width: 1400px; margin: 0 auto; }
+        .view.active { display: block; animation: slideUp 0.5s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card { background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 30px; box-shadow: 0 40px 100px rgba(0,0,0,0.8); }
+        .admin-main-grid { display: grid; grid-template-columns: 1fr 520px; gap: 40px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-box { background: rgba(255,255,255,0.03); padding: 20px; border-radius: 15px; border: 1px solid var(--border); position: relative; }
+        .stat-box h5 { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; }
+        .stat-box p { font-size: 1.8rem; font-weight: 600; color: var(--primary); }
+        .table-container { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-top: 20px; max-height: 450px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; background: rgba(0,0,0,0.2); }
+        th { background: rgba(255,255,255,0.05); padding: 18px; text-align: left; font-size: 0.8rem; color: #94a3b8; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+        td { padding: 15px 18px; font-size: 0.85rem; border-bottom: 1px solid var(--border); }
+        .btn { padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; font-size: 0.8rem; }
+        .btn-primary { background: var(--primary); color: #000; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: #fff; }
+        input, select { background: #1a1a20; border: 1px solid var(--border); padding: 14px; border-radius: 8px; color: #fff; width: 100%; margin-bottom: 15px; }
+        #clock { font-family: 'Orbitron'; font-size: 4rem; color: var(--primary); margin: 20px 0; }
+        #carnet-render { width: 500px; height: 310px; background: #fdfdfd; border-radius: 15px; color: #000; overflow: hidden; position: relative; margin: 0 auto; border: 2px solid #2d5a27; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .dl-header { background: #fff; padding: 5px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2d5a27; height: 75px; }
+        .dl-state { font-size: 1.2rem; font-weight: 900; color: #2d5a27; text-transform: uppercase; font-family: 'Times New Roman', serif; line-height: 1; }
+        .dl-type { font-size: 0.65rem; font-weight: 800; color: #1a3c7e; letter-spacing: 1px; margin-top: 3px; }
+        .dl-body { display: flex; padding: 10px; height: calc(100% - 75px); position: relative; z-index: 2; }
+        .dl-left { width: 125px; text-align: center; }
+        .dl-photo-frame { width: 115px; height: 140px; border: 2px solid #ccc; background: #fff; object-fit: cover; border-radius: 4px; }
+        .dl-signature { font-family: 'Homemade Apple', cursive; font-size: 0.9rem; margin-top: 2px; border-bottom: 1px solid #000; display: inline-block; width: 100px; }
+        .dl-center { flex: 1; padding-left: 12px; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; }
+        .dl-label { font-size: 0.45rem; font-weight: 800; color: #1a3c7e; margin-bottom: 0px; margin-top: 3px;}
+        .dl-data-id { font-size: 1.1rem; font-weight: 900; color: #d32f2f; line-height: 1.1; }
+        .dl-data-bold { font-size: 0.8rem; font-weight: 800; color: #000; text-transform: uppercase; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+        .dl-right { width: 120px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; padding-top: 5px; }
+        .dl-watermark-inner { position: absolute; top: 50%; left: 55%; transform: translate(-50%, -50%); width: 250px; height: 250px; opacity: 0.1; z-index: 1; background-size: contain; background-repeat: no-repeat; background-position: center; }
+        .search-box { position: relative; margin-bottom: 20px; }
+        .search-box::before { content: '🔍'; position: absolute; left: 15px; top: 12px; font-size: 1.2rem; }
+        .search-box input { padding-left: 45px; margin-bottom: 0; border-color: var(--primary); }
+        .switch { position: relative; display: inline-block; width: 34px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--success); }
+        input:checked + .slider:before { transform: translateX(14px); }
+        .creator-tag { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 0.7rem; color: rgba(255,255,255,0.3); letter-spacing: 2px; text-transform: uppercase; }
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 10001; }
+        .toast { padding: 15px 25px; border-radius: 8px; color: white; margin-top: 10px; font-weight: 600; animation: slideIn 0.3s ease; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @media (max-width: 1024px) {
+            .admin-main-grid { grid-template-columns: 1fr; }
+            #carnet-render { width: 100%; max-width: 480px; height: 300px; }
+        }
+        input[type="date"], input[type="month"] { color-scheme: dark; }
+        .badge-filter { padding: 5px 10px; border-radius: 4px; border: 1px solid var(--border); font-size: 0.7rem; cursor: pointer; background: rgba(255,255,255,0.05); }
+        .badge-filter.active { background: var(--primary); color: #000; border-color: var(--primary); }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+        .cal-day { padding: 10px; background: rgba(255,255,255,0.02); text-align: center; border-radius: 4px; font-size: 0.8rem; }
+        .cal-day.today { border: 1px solid var(--primary); }
+        .cal-day.vacation { background: rgba(112, 0, 255, 0.3); color: #fff; }
+        .announcement-bar { background: rgba(112, 0, 255, 0.2); border-left: 4px solid var(--accent); padding: 15px; margin-top: 20px; border-radius: 8px; display: none; text-align: left; animation: fadeIn 1s; }
+        .info-pill { font-size: 0.7rem; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; margin-left: 5px; }
+
+        /* NUEVOS ESTILOS PARA V3.0 (GPS, PWA, PAYROLL) */
+        #pwa-install-btn { display: none; margin: 10px auto; background: var(--success); color: #000; }
+        .gps-status { font-size: 0.7rem; padding: 5px 10px; border-radius: 20px; margin-left: 10px; background: rgba(255,255,255,0.1); }
+        .gps-ok { color: var(--success); border: 1px solid var(--success); }
+        .gps-bad { color: var(--danger); border: 1px solid var(--danger); }
+        .payroll-card { border-left: 4px solid var(--success); }
+        .face-status { font-weight: bold; font-size: 0.8rem; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="bg-watermark"></div>
+<div id="toast-container"></div>
+
+<div id="network-status" class="online" onclick="OfflineModule.sync()">
+    <div style="width: 8px; height: 8px; border-radius: 50%; background: currentColor;"></div>
+    <span id="network-text">SISTEMA ONLINE</span>
+</div>
+
+<div id="v-home" class="view active">
+    <div style="text-align: center; margin-top: 10vh;">
+        <p style="color: var(--primary); letter-spacing: 5px; font-size: 0.8rem;">QUANTUM OS v3.0 ULTIMATE</p>
+        <h1 id="clock">00:00:00</h1>
+        <h2 id="inst-name-home" style="font-weight: 300; opacity: 0.7;">SISTEMA DE ASISTENCIA</h2>
+        
+        <button id="pwa-install-btn" class="btn" onclick="installPWA()">📲 INSTALAR APP EN MÓVIL</button>
+
+        <div id="home-announcement" class="announcement-bar" style="max-width: 600px; margin: 20px auto;">
+            <strong style="color: var(--accent);">📢 AVISO:</strong> <span id="announcement-text"></span>
+        </div>
+
+        <div style="margin-top: 50px; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn btn-primary" onclick="nav('v-cap')">ACTIVAR BIOMETRÍA</button>
+            <button class="btn btn-outline" onclick="nav('v-login')">CENTRAL ADMIN</button>
+        </div>
+    </div>
+</div>
+
+<div id="v-login" class="view">
+    <div style="max-width: 400px; margin: 10vh auto;" class="glass-card">
+        <h3 style="margin-bottom: 25px; text-align: center;">AUTENTICACIÓN</h3>
+        <input type="text" id="auth-email" placeholder="Usuario / Email (Firebase Auth)">
+        <input type="password" id="auth-pass" placeholder="Password">
+        <button class="btn btn-primary" style="width: 100%;" onclick="tryLogin()">INGRESAR</button>
+        <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="nav('v-home')">CERRAR</button>
+    </div>
+</div>
+
+<div id="v-admin" class="view">
+    <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
+            <div>
+                <h2 id="inst-name-admin">PANEL DE CONTROL</h2>
+                <span class="audit-info" id="audit-total-count" style="background:var(--accent); padding:5px 10px; border-radius:4px; font-size:0.7rem;">CARGANDO...</span>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-outline" onclick="nav('v-dashboard')">📈 DASHBOARD</button>
+                <button class="btn btn-outline" onclick="nav('v-gestion')">📅 GESTIÓN</button>
+                <button class="btn btn-outline" onclick="nav('v-payroll')">💰 NÓMINA</button> <button class="btn btn-outline" onclick="exportExcel('general')">📊 XLS</button>
+                <button id="btn-master-config" class="btn btn-outline" style="display:none;" onclick="nav('v-master')">NÚCLEO</button>
+                <button class="btn btn-outline" onclick="nav('v-logs')">MÉTRICAS</button>
+                <button class="btn btn-outline" style="color: var(--danger);" onclick="location.reload()">SALIR</button>
+            </div>
+        </div>
+
+        <div class="admin-main-grid">
+            <div>
+                <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 15px; border: 1px solid var(--border); margin-bottom: 25px;">
+                    <h4 id="form-title" style="margin-bottom: 15px; font-size: 0.75rem; color: var(--primary);">REGISTRO DE PERSONAL</h4>
+                    <input type="hidden" id="edit-index" value="-1">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;">
+                        <input type="text" id="r-nom" placeholder="Nombre Completo">
+                        <input type="text" id="r-ced" placeholder="Cédula">
+                        <input type="number" id="r-salario" placeholder="Sueldo Diario ($)"> <select id="r-car">
+                            <option value="DIRECTIVO">DIRECTIVO</option>
+                            <option value="DOCENTE">DOCENTE</option>
+                            <option value="ADMINISTRATIVO">ADMINISTRATIVO</option>
+                            <option value="OBRERO">OBRERO</option>
+                            <option value="COCINERO">COCINERO</option>
+                            <option value="VIGILANTE">VIGILANTE</option>
+                        </select>
+                        <select id="r-sex"><option value="MASCULINO">MASCULINO</option><option value="FEMENINO">FEMENINO</option></select>
+                    </div>
+                    <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                        <input type="file" id="foto-input" style="margin-bottom:0; width: auto;" onchange="previewImg(this)">
+                        <button id="btn-save" class="btn btn-primary" onclick="saveWorker()" style="min-width: 180px;">GUARDAR (STORAGE)</button>
+                        <button id="btn-cancel-edit" class="btn btn-outline" style="display:none" onclick="cancelEdit()">CANCELAR</button>
+                    </div>
+                    <small style="color: #aaa; font-size: 0.6rem;">* Las fotos se subirán a Firebase Storage automáticamente si está configurado.</small>
+                </div>
+
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="Buscar por cédula o nombre..." onkeyup="renderWorkers()">
+                </div>
+                <div style="display:flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <span class="badge-filter active" onclick="filterRole('TODOS', this)">TODOS</span>
+                    <span class="badge-filter" onclick="filterRole('DOCENTE', this)">DOCENTES</span>
+                    <span class="badge-filter" onclick="filterRole('ADMINISTRATIVO', this)">ADMIN</span>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Estatus</th><th>Personal</th><th>ID</th><th>Sueldo</th><th>Acciones</th></tr></thead>
+                        <tbody id="worker-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div style="text-align: center;">
+                <div id="carnet-render">
+                    <div class="dl-watermark-inner" id="c-watermark-bg"></div>
+                    <div class="dl-header">
+                        <div class="dl-header-text">
+                            <div class="dl-state" id="c-inst-name-carnet">INSTITUCIÓN</div>
+                            <div class="dl-type">IDENTIFICATION / PERSONAL</div>
+                        </div>
+                        <img id="c-l-min" src="" style="max-height: 65px; width: auto; object-fit: contain;">
+                    </div>
+                    
+                    <div class="dl-body">
+                        <div class="dl-left">
+                            <img id="c-p-img" src="https://via.placeholder.com/150" class="dl-photo-frame">
+                            <div class="dl-signature" id="c-p-sig">Firma</div>
+                        </div>
+                        <div class="dl-center">
+                            <div class="dl-label">DL NUMBER / CÉDULA</div>
+                            <div class="dl-data-id" id="c-p-ced">V-00000000</div>
+                            <div class="dl-label">NAME / NOMBRE</div>
+                            <div class="dl-data-bold" id="c-p-nom">SELECCIONAR EMPLEADO</div>
+                            <div class="dl-label">POSITION / CARGO</div>
+                            <div class="dl-data-bold" id="c-p-car" style="color: #2d5a27;">...</div>
+                            <div class="dl-label">SEX / GÉNERO</div>
+                            <div class="dl-data-bold" id="c-p-sex">...</div>
+                            
+                            <div style="display: flex; justify-content: space-between; margin-top: 4px; padding-right: 5px;">
+                                <div>
+                                    <div class="dl-label">ISSUED / EMISIÓN</div>
+                                    <div class="dl-data-bold" id="c-p-iss">00/00/00</div>
+                                </div>
+                                <div>
+                                    <div class="dl-label">EXPIRES / VENCE</div>
+                                    <div class="dl-data-bold" id="c-p-exp" style="color: #d32f2f;">31/07/20XX</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dl-right">
+                            <img id="c-l-inst" src="" style="max-height: 80px; width: 100%; object-fit: contain;">
+                            <div id="c-p-qr" style="background: #fff; padding: 5px; border: 1px solid #ccc; line-height: 0; max-width: 100%; overflow: hidden;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 20px; display: grid; grid-template-columns: 1fr; gap: 10px;">
+                    <button class="btn btn-primary" onclick="downloadCard()">🪪 DESCARGAR CARNET (PNG)</button>
+                    <div style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
+                        <label style="font-size: 0.7rem; display:block; margin-bottom:5px; color:#aaa;">FILTRAR DÍA ESPECÍFICO</label>
+                        <input type="date" id="date-picker-individual" style="margin-bottom: 5px;">
+                        <button class="btn btn-outline" style="width: 100%;" onclick="exportExcel('individual')">📊 REPORTE INDIVIDUAL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="margin-top: 20px; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 10px;">
+            <label style="font-size: 0.7rem; color: var(--accent);">PUBLICAR ANUNCIO:</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="announcement-input" placeholder="Ej: Mañana reunión de consejo docente..." style="margin-bottom: 0;">
+                <button class="btn btn-primary" onclick="ScalabilityModule.setAnnouncement()">PUBLICAR</button>
+                <button class="btn btn-outline" onclick="ScalabilityModule.clearAnnouncement()">BORRAR</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="v-dashboard" class="view">
+    <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h2 style="margin-bottom: 0;">DASHBOARD INTERACTIVO</h2>
+            <div style="font-size: 0.8rem; color: var(--warning);">LLEGADAS TARDE HOY: <b id="dash-late-count" style="font-size: 1.2rem;">0</b></div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+            <div style="height: 300px;">
+                <canvas id="chart-asistencia"></canvas>
+            </div>
+            <div style="height: 300px;">
+                <canvas id="chart-cargos"></canvas>
+            </div>
+            <div style="height: 300px; grid-column: span 1 / -1;">
+                <canvas id="chart-trend"></canvas>
+            </div>
+        </div>
+        <button class="btn btn-outline" style="margin-top: 20px;" onclick="nav('v-admin')">VOLVER AL ADMIN</button>
+    </div>
+</div>
+
+<div id="v-gestion" class="view">
+    <div class="glass-card" style="max-width: 900px; margin: 0 auto;">
+        <h2 style="margin-bottom: 20px;">GESTIÓN AVANZADA</h2>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+            <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 15px;">
+                <h4 style="color: var(--accent); margin-bottom: 10px;">CONTROL DE VACACIONES</h4>
+                <input type="text" id="vac-cedula" placeholder="Cédula del Empleado">
+                <div style="display:flex; gap:5px;">
+                    <input type="date" id="vac-inicio" placeholder="Inicio">
+                    <input type="date" id="vac-fin" placeholder="Fin">
+                </div>
+                <button class="btn btn-primary" style="width:100%;" onclick="GestionModule.addVacation()">REGISTRAR VACACIÓN</button>
+            </div>
+            
+            <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 15px;">
+                <h4 style="color: var(--warning); margin-bottom: 10px;">CONFIGURAR HORARIOS (V2.0)</h4>
+                <select id="hor-cargo">
+                    <option value="DOCENTE">DOCENTE</option>
+                    <option value="OBRERO">OBRERO</option>
+                    <option value="VIGILANTE">VIGILANTE</option>
+                </select>
+                <select id="hor-dia">
+                    <option value="Lunes">Lunes</option>
+                    <option value="Martes">Martes</option>
+                    <option value="Miercoles">Miércoles</option>
+                    <option value="Jueves">Jueves</option>
+                    <option value="Viernes">Viernes</option>
+                </select>
+                <div style="display:flex; gap:5px;">
+                    <input type="time" id="hor-entrada" value="07:00">
+                    <input type="time" id="hor-salida" value="13:00">
+                </div>
+                <button class="btn btn-outline" style="width:100%;" onclick="GestionModule.setDetailedSchedule()">GUARDAR HORARIO DÍA</button>
+            </div>
+        </div>
+        
+        <div style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 15px; margin-top: 20px;">
+            <h4 style="color: var(--success); margin-bottom: 10px;">GEOFENCING (PERÍMETRO GPS)</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px;">
+                <input type="text" id="geo-lat" placeholder="Latitud Inst.">
+                <input type="text" id="geo-lng" placeholder="Longitud Inst.">
+                <button class="btn btn-primary" onclick="GeoModule.setCurrentAsHome()">USAR MI UBICACIÓN</button>
+            </div>
+            <button class="btn btn-outline" style="width:100%;" onclick="GeoModule.saveConfig()">GUARDAR PERÍMETRO</button>
+        </div>
+
+        <h4 style="margin-top:20px;">AUDITORÍA DE ACTIVIDADES</h4>
+        <div class="table-container" style="height: 200px;">
+            <table>
+                <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th></tr></thead>
+                <tbody id="audit-list"></tbody>
+            </table>
+        </div>
+        <button class="btn btn-outline" style="margin-top: 20px;" onclick="nav('v-admin')">VOLVER</button>
+    </div>
+</div>
+
+<div id="v-payroll" class="view">
+    <div class="glass-card">
+        <h2>GESTIÓN DE NÓMINA Y PAGOS</h2>
+        <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <input type="month" id="payroll-month">
+            <button class="btn btn-primary" onclick="PayrollModule.calculate()">CALCULAR NÓMINA</button>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Empleado</th><th>Cédula</th><th>Días Trab.</th><th>Pago Calc.</th></tr></thead>
+                <tbody id="payroll-list"></tbody>
+            </table>
+        </div>
+        <button class="btn btn-outline" style="margin-top: 20px;" onclick="nav('v-admin')">VOLVER</button>
+    </div>
+</div>
+
+<div id="v-logs" class="view">
+    <div class="glass-card">
+        <h2 style="margin-bottom: 30px;">AUDITORÍA Y MÉTRICAS</h2>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: flex-end;">
+            <button class="btn btn-primary" onclick="exportExcel('diario')">📅 REPORTE HOY</button>
+            
+            <div style="display: flex; flex-direction: column;">
+                <label style="font-size: 0.7rem; margin-bottom: 2px;">SELECCIONAR MES:</label>
+                <div style="display: flex; gap: 5px;">
+                    <input type="month" id="month-picker" style="margin-bottom: 0; width: 160px;">
+                    <button class="btn btn-outline" onclick="exportExcel('mensual')">📊 GENERAR REPORTE MES</button>
+                </div>
+            </div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-box"><h5>Total Marcajes Hoy</h5><p id="s-total">0</p></div>
+            <div class="stat-box"><h5>Personal Presente</h5><p id="s-presentes">0</p></div>
+            <div class="stat-box"><h5>Último Ingreso</h5><p id="s-last-in" style="font-size: 1rem;">--:--</p></div>
+            <div class="stat-box"><h5>Total Histórico</h5><p id="s-historico">0</p></div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Fecha</th><th>Hora</th><th>Nombre</th><th>Cédula</th><th>Movimiento</th></tr></thead>
+                <tbody id="logs-list"></tbody>
+            </table>
+        </div>
+        <button class="btn btn-outline" style="margin-top: 20px;" onclick="nav('v-admin')">VOLVER</button>
+    </div>
+</div>
+
+<div id="v-master" class="view">
+    <div class="glass-card" style="max-width: 600px; margin: 0 auto;">
+        <h2 style="margin-bottom: 25px;">CONFIGURACIÓN GLOBAL</h2>
+        <label>Nombre de la Institución:</label>
+        <input type="text" id="m-inst-name">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div><label>Pass Admin:</label><input type="text" id="m-pass-ad" placeholder="Actual: ****"></div>
+            <div><label>Pass Super:</label><input type="text" id="m-pass-su" placeholder="Actual: ****"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px;">
+            <div><label style="font-size: 0.7rem;">Logo Ministerio:</label><input type="file" accept="image/*" onchange="uploadLogo(this, 'l1')"></div>
+            <div><label style="font-size: 0.7rem;">Logo Institución:</label><input type="file" accept="image/*" onchange="uploadLogo(this, 'l2')"></div>
+        </div>
+        <hr style="margin: 20px 0; border: 1px solid var(--border);">
+        <h4 style="color: var(--primary); font-size: 0.8rem; margin-bottom: 10px;">ZONA DE SEGURIDAD</h4>
+        <button class="btn btn-outline" style="width: 100%; border-color: var(--success); color: var(--success);" onclick="ScalabilityModule.backupSystem()">📥 DESCARGAR COPIA DE SEGURIDAD (JSON)</button>
+        <button class="btn btn-primary" style="width: 100%; margin-top: 20px;" onclick="saveMasterConfig()">ACTUALIZAR NÚCLEO</button>
+        <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="nav('v-admin')">CANCELAR</button>
+    </div>
+</div>
+
+<div id="v-cap" class="view">
+    <div class="glass-card" style="max-width: 800px; margin: 0 auto; text-align: center;">
+        <div id="reader-box" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: #000; padding: 15px; border-radius: 20px;">
+            <div id="qr-reader"></div>
+            <div style="position: relative;">
+                <video id="v-face" style="width:100%; height:350px; object-fit:cover; border-radius:15px;" autoplay playsinline></video>
+                <div id="face-overlay" style="position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.7); padding:5px; border-radius:5px; color:#fff; font-size:0.7rem;">
+                    BIOMETRÍA IA: <span id="face-match-status">INACTIVO</span>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 15px; align-items: center; margin-top: 25px;">
+            <h2 id="scan-status" style="color: var(--primary); margin: 0;">ESPERANDO ESCANEO...</h2>
+            <span id="gps-indicator" class="gps-status gps-bad">GPS: SIN SEÑAL</span>
+        </div>
+        <button class="btn btn-outline" style="margin-top: 20px;" onclick="stopSensors(); nav('v-home')">CANCELAR</button>
+    </div>
+</div>
+
+<div class="creator-tag">ENGINEERED BY RAFAEL FLORES | QUANTUM SYSTEMS 3.0</div>
+
+<script>
+    // CONFIGURACIÓN FIREBASE (NO TOCAR)
+    const firebaseConfig = {
+        apiKey: "AIzaSyDoBlXVM_sYMz-ViAynHjstyajZBU_PfyI",
+        authDomain: "quantumos-243ab.firebaseapp.com",
+        databaseURL: "https://quantumos-243ab-default-rtdb.firebaseio.com",
+        projectId: "quantumos-243ab",
+        storageBucket: "quantumos-243ab.firebasestorage.app",
+        messagingSenderId: "728979818679",
+        appId: "1:728979818679:web:7d15b6aad83fce94156532"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const auth = firebase.auth();
+    const storage = firebase.storage();
+
+    // ESTADO GLOBAL
+    let db = { 
+        nomina: [], logs: [], 
+        config: { n_inst: "QUANTUM OS", ad: "1234", su: "2024flores", l1: "", l2: "", announcement: "", geo: {lat:0, lng:0, active:false} }, 
+        audit: [], vacations: [], schedules: {} 
+    };
+    let currentRole = ""; 
+    let html5QrCode;
+    let currentPreviewCedula = ""; 
+    let activeFilter = "TODOS";
+    let deferredPrompt; // PWA
+
+    // --- PWA MODULE: CREACIÓN DINÁMICA ---
+    const PWAModule = {
+        init: function() {
+            // Crear Manifest dinámicamente para no necesitar archivo externo
+            const manifest = {
+                "name": "Quantum OS Attendance",
+                "short_name": "QuantumOS",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#050505",
+                "theme_color": "#00f2ff",
+                "icons": [{"src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", "sizes": "512x512", "type": "image/png"}]
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(blob);
+            document.querySelector('#my-manifest').setAttribute('href', manifestURL);
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                document.getElementById('pwa-install-btn').style.display = 'block';
+            });
+        }
+    };
+
+    function installPWA() {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') console.log('PWA Instalada');
+                deferredPrompt = null;
+            });
+        }
+    }
+
+    // --- GEO MODULE (GPS) ---
+    const GeoModule = {
+        check: function(callback) {
+            if(!db.config.geo || !db.config.geo.active) {
+                document.getElementById('gps-indicator').className = "gps-status gps-ok";
+                document.getElementById('gps-indicator').innerText = "GPS: DESACTIVADO (OK)";
+                return callback(true); // Si GPS no está configurado, pasar.
+            }
+
+            if (!navigator.geolocation) return callback(false);
+
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const dist = this.getDistanceFromLatLonInKm(pos.coords.latitude, pos.coords.longitude, db.config.geo.lat, db.config.geo.lng);
+                const isInside = dist <= 0.2; // 200 metros radio
+                
+                const ind = document.getElementById('gps-indicator');
+                if(isInside) {
+                    ind.className = "gps-status gps-ok";
+                    ind.innerText = "GPS: ZONA AUTORIZADA";
+                } else {
+                    ind.className = "gps-status gps-bad";
+                    ind.innerText = `GPS: FUERA DE RANGO (${dist.toFixed(2)}km)`;
+                }
+                callback(isInside);
+            }, () => {
+                document.getElementById('gps-indicator').innerText = "GPS: ERROR SEÑAL";
+                callback(false);
+            });
+        },
+        setCurrentAsHome: function() {
+            navigator.geolocation.getCurrentPosition((pos) => {
+                document.getElementById('geo-lat').value = pos.coords.latitude;
+                document.getElementById('geo-lng').value = pos.coords.longitude;
+                showToast("UBICACIÓN ACTUAL CAPTURADA", "success");
+            });
+        },
+        saveConfig: function() {
+            db.config.geo = {
+                lat: parseFloat(document.getElementById('geo-lat').value),
+                lng: parseFloat(document.getElementById('geo-lng').value),
+                active: true
+            };
+            save();
+            showToast("PERÍMETRO GPS ACTIVADO", "success");
+        },
+        getDistanceFromLatLonInKm: function(lat1,lon1,lat2,lon2) {
+            var R = 6371; var dLat = this.deg2rad(lat2-lat1); var dLon = this.deg2rad(lon2-lon1); 
+            var a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(this.deg2rad(lat1)) * Math.cos(this.deg2rad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2); 
+            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+            return R * c;
+        },
+        deg2rad: function(deg) { return deg * (Math.PI/180); }
+    };
+
+    // --- PAYROLL MODULE (NÓMINA) ---
+    const PayrollModule = {
+        calculate: function() {
+            const monthInput = document.getElementById('payroll-month').value;
+            if(!monthInput) return showToast("SELECCIONE MES", "warning");
+            
+            const list = document.getElementById('payroll-list');
+            list.innerHTML = "";
+            
+            db.nomina.forEach(worker => {
+                if(worker.activo !== false) {
+                    const daysWorked = db.logs.filter(l => {
+                        return l.cedula === worker.cedula && l.tipo === 'ENTRADA' && l.fecha.includes(`/${monthInput.split('-')[1]}/`);
+                    }).length;
+                    
+                    const salary = worker.salario || 0;
+                    const total = daysWorked * salary;
+                    
+                    list.innerHTML += `<tr><td>${worker.nombre}</td><td>${worker.cedula}</td><td>${daysWorked}</td><td style="color:var(--success);">$${total}</td></tr>`;
+                }
+            });
+        }
+    };
+
+    // --- FACE API MODULE (IA) ---
+    const FaceModule = {
+        modelsLoaded: false,
+        loadModels: async function() {
+            const status = document.getElementById('face-match-status');
+            status.innerText = "CARGANDO MODELOS...";
+            try {
+                // NOTA: Para producción, descargar modelos y ponerlos en carpeta local '/models'
+                // Usamos CDN público para demostración (puede ser lento)
+                await faceapi.nets.tinyFaceDetector.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights');
+                await faceapi.nets.faceLandmark68Net.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights');
+                await faceapi.nets.faceRecognitionNet.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights');
+                this.modelsLoaded = true;
+                status.innerText = "IA LISTA";
+            } catch(e) {
+                console.error("Error FaceAPI", e);
+                status.innerText = "ERROR IA (Faltan Modelos)";
+            }
+        },
+        verifyFace: async function(workerImage) {
+            if(!this.modelsLoaded) return true; // Si no hay IA, pasar (fallback)
+            
+            const video = document.getElementById('v-face');
+            const detections = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+            
+            if (detections) {
+                // En un sistema real, aquí compararíamos detections.descriptor con el descriptor guardado del workerImage
+                // Como workerImage es un base64/url, necesitaríamos cargarlo en un elemento imagen invisible y procesarlo.
+                // Por limitación de código simple, solo validamos que "HAYA UNA CARA REAL" frente a la cámara.
+                document.getElementById('face-match-status').innerText = "ROSTRO DETECTADO";
+                document.getElementById('face-match-status').style.color = "var(--success)";
+                return true;
+            }
+            document.getElementById('face-match-status').innerText = "NO SE VE ROSTRO";
+            document.getElementById('face-match-status').style.color = "var(--danger)";
+            return false;
+        }
+    };
+
+    // --- ESCALABILIDAD & OFFLINE ---
+    const ScalabilityModule = {
+        setAnnouncement: function() {
+            const text = document.getElementById('announcement-input').value;
+            db.config.announcement = text;
+            save(); showToast("ANUNCIO PUBLICADO", "success"); refreshUI();
+        },
+        clearAnnouncement: function() {
+            db.config.announcement = ""; document.getElementById('announcement-input').value = "";
+            save(); showToast("ANUNCIO ELIMINADO", "warning"); refreshUI();
+        },
+        backupSystem: function() {
+            if(currentRole !== "su") return showToast("ACCESO DENEGADO", "danger");
+            const dataStr = JSON.stringify(db, null, 2);
+            const blob = new Blob([dataStr], {type: "application/json"});
+            saveAs(blob, `BACKUP_QUANTUM_${Date.now()}.json`);
+        }
+    };
+
+    const OfflineModule = {
+        isOnline: navigator.onLine,
+        init: function() {
+            window.addEventListener('online', () => this.updateStatus(true));
+            window.addEventListener('offline', () => this.updateStatus(false));
+            this.updateStatus(this.isOnline);
+            this.sync(); 
+        },
+        updateStatus: function(status) {
+            this.isOnline = status;
+            const el = document.getElementById('network-status');
+            const txt = document.getElementById('network-text');
+            if(status) { el.className = "online"; txt.innerText = "SISTEMA ONLINE"; this.sync(); } 
+            else { el.className = "offline"; txt.innerText = "MODO OFFLINE"; showToast("CONEXIÓN PERDIDA: MODO LOCAL", "warning"); }
+        },
+        encrypt: function(data) { return CryptoJS.AES.encrypt(JSON.stringify(data), "quantum-secure-key").toString(); },
+        decrypt: function(ciphertext) { const bytes = CryptoJS.AES.decrypt(ciphertext, "quantum-secure-key"); return JSON.parse(bytes.toString(CryptoJS.enc.Utf8)); },
+        saveLocal: function(log) {
+            let queue = localStorage.getItem('offline_queue');
+            queue = queue ? this.decrypt(queue) : []; queue.push(log);
+            localStorage.setItem('offline_queue', this.encrypt(queue));
+            showToast("GUARDADO LOCALMENTE (ENCRIPTADO)", "warning");
+        },
+        sync: function() {
+            let queue = localStorage.getItem('offline_queue');
+            if(queue && this.isOnline) {
+                try {
+                    const logs = this.decrypt(queue);
+                    if(logs.length > 0) {
+                        showToast(`SINCRONIZANDO ${logs.length} REGISTROS...`, "success");
+                        logs.forEach(l => db.logs.push(l));
+                        save(); localStorage.removeItem('offline_queue');
+                        showToast("SINCRONIZACIÓN COMPLETADA", "success");
+                    }
+                } catch(e) { console.error("Error sync", e); }
+            }
+        }
+    };
+
+    const GestionModule = {
+        addVacation: function() {
+            const ced = document.getElementById('vac-cedula').value;
+            const ini = document.getElementById('vac-inicio').value;
+            const fin = document.getElementById('vac-fin').value;
+            if(!ced || !ini || !fin) return showToast("DATOS INCOMPLETOS", "danger");
+            if(!db.vacations) db.vacations = [];
+            db.vacations.push({cedula: ced, inicio: ini, fin: fin});
+            save(); this.logActivity("ADMIN", `ASIGNÓ VACACIONES A ${ced}`); showToast("VACACIONES REGISTRADAS", "success");
+        },
+        setDetailedSchedule: function() {
+            const cargo = document.getElementById('hor-cargo').value;
+            const dia = document.getElementById('hor-dia').value;
+            const ent = document.getElementById('hor-entrada').value;
+            const sal = document.getElementById('hor-salida').value;
+            if(!db.schedules) db.schedules = {};
+            if(!db.schedules[cargo]) db.schedules[cargo] = {};
+            db.schedules[cargo][dia] = { entrada: ent, salida: sal };
+            save(); showToast(`HORARIO ${cargo} - ${dia} ACTUALIZADO`, "success");
+            this.logActivity(currentRole, `MODIFICÓ HORARIO: ${cargo} (${dia})`);
+        },
+        logActivity: function(user, action) {
+            if(!db.audit) db.audit = [];
+            db.audit.push({ fecha: new Date().toLocaleString(), usuario: user, accion: action });
+            save(); 
+        },
+        renderAudit: function() {
+            const list = document.getElementById('audit-list');
+            list.innerHTML = "";
+            if(db.audit) { [...db.audit].reverse().slice(0, 20).forEach(a => { list.innerHTML += `<tr><td>${a.fecha}</td><td>${a.usuario}</td><td>${a.accion}</td></tr>`; }); }
+        }
+    };
+
+    const DashboardModule = {
+        render: function() {
+            const ctx1 = document.getElementById('chart-asistencia').getContext('2d');
+            const today = new Date().toLocaleDateString();
+            const asistencias = db.logs.filter(l => l.fecha === today && l.tipo === 'ENTRADA').length;
+            const total = db.nomina.filter(n => n.activo !== false).length;
+            
+            if(window.myChart1) window.myChart1.destroy();
+            window.myChart1 = new Chart(ctx1, {
+                type: 'doughnut',
+                data: { labels: ['Presentes', 'Ausentes'], datasets: [{ data: [asistencias, total - asistencias], backgroundColor: ['#00f2ff', '#1a1a20'], borderColor: '#050505' }] },
+                options: { plugins: { title: { display: true, text: 'ASISTENCIA HOY', color: '#fff' }, legend: {labels:{color:'#fff'}} } }
+            });
+
+            const ctx2 = document.getElementById('chart-cargos').getContext('2d');
+            const cargosCount = {};
+            db.nomina.forEach(n => { if(n.activo!==false) cargosCount[n.cargo] = (cargosCount[n.cargo] || 0) + 1; });
+            
+            if(window.myChart2) window.myChart2.destroy();
+            window.myChart2 = new Chart(ctx2, {
+                type: 'bar',
+                data: { labels: Object.keys(cargosCount), datasets: [{ label: 'Personal por Cargo', data: Object.values(cargosCount), backgroundColor: '#7000ff' }] },
+                options: { scales: { y: { ticks: { color: '#fff' } }, x: { ticks: { color: '#fff' } } }, plugins: { legend: {labels:{color:'#fff'}} } }
+            });
+
+            const ctx3 = document.getElementById('chart-trend').getContext('2d');
+            const last7Days = []; const dataTrend = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(); d.setDate(d.getDate() - i); const dStr = d.toLocaleDateString();
+                last7Days.push(dStr.slice(0, 5)); 
+                dataTrend.push(db.logs.filter(l => l.fecha === dStr && l.tipo === 'ENTRADA').length);
+            }
+
+            if(window.myChart3) window.myChart3.destroy();
+            window.myChart3 = new Chart(ctx3, {
+                type: 'line',
+                data: { labels: last7Days, datasets: [{ label: 'Tendencia 7 Días', data: dataTrend, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.4 }] },
+                options: { scales: { y: { ticks: { color: '#fff' }, beginAtZero: true }, x: { ticks: { color: '#fff' } } }, plugins: { legend: {labels:{color:'#fff'}} } }
+            });
+        }
+    };
+
+    database.ref('quantum_v14_final').on('value', (snap) => {
+        const data = snap.val();
+        if(data) { 
+            db = data; 
+            if(!db.nomina) db.nomina = [];
+            if(!db.logs) db.logs = []; 
+            if(!db.audit) db.audit = []; 
+            if(!db.vacations) db.vacations = [];
+            if(!db.schedules) db.schedules = {};
+            if(!db.config) db.config = { n_inst: "QUANTUM OS", ad: "1234", su: "2024flores" };
+            refreshUI(); 
+        } else { save(); }
+    }, (error) => { console.error("Error BD:", error); OfflineModule.updateStatus(false); });
+
+    function save() { 
+        if(OfflineModule.isOnline) { database.ref('quantum_v14_final').set(db).catch(err => showToast("ERROR GUARDAR", "danger")); } 
+        else { console.log("Guardado omitido (Offline)"); }
+    }
+
+    async function initScanner() {
+        const status = document.getElementById('scan-status');
+        const video = document.getElementById('v-face');
+        stopSensors();
+        
+        try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); video.srcObject = stream; } 
+        catch (err) { console.error("Cam error", err); }
+
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("qr-reader");
+        const qrConfig = { fps: 10, qrbox: { width: 250, height: 250 } };
+        
+        html5QrCode.start({ facingMode: "environment" }, qrConfig, onScanSuccess)
+        .catch(() => html5QrCode.start({ facingMode: "user" }, qrConfig, onScanSuccess));
+        
+        status.innerText = "ESPERANDO ESCANEO QR..."; status.style.color = "var(--primary)";
+        FaceModule.loadModels(); // Iniciar carga de modelos IA
+    }
+
+    function stopSensors() {
+        if (html5QrCode && html5QrCode.isScanning) html5QrCode.stop();
+        const video = document.getElementById('v-face');
+        if (video && video.srcObject) { video.srcObject.getTracks().forEach(track => track.stop()); video.srcObject = null; }
+    }
+
+    async function onScanSuccess(text) {
+        if(html5QrCode.isScanning) html5QrCode.stop(); 
+        
+        // 1. VERIFICAR GPS
+        GeoModule.check(async (isInside) => {
+            const status = document.getElementById('scan-status');
+            
+            if(!isInside) {
+                status.style.color = "var(--danger)"; status.innerHTML = "BLOQUEADO<br>FUERA DEL PERÍMETRO";
+                setTimeout(() => { initScanner(); }, 3000);
+                return;
+            }
+
+            // 2. VERIFICAR ROSTRO (IA)
+            const isFaceReal = await FaceModule.verifyFace();
+            if(!isFaceReal) {
+                 status.style.color = "var(--warning)"; status.innerHTML = "ERROR BIOMÉTRICO<br>ROSTRO NO DETECTADO";
+                 setTimeout(() => { initScanner(); }, 3000);
+                 return;
+            }
+
+            const id = text.replace("ID-", "");
+            const worker = db.nomina.find(w => w.cedula === id && w.activo !== false);
+
+            if(worker) {
+                const now = new Date();
+                // Verificar Vacaciones
+                const onVacation = db.vacations && db.vacations.some(v => v.cedula === id && new Date(v.inicio) <= now && new Date(v.fin) >= now);
+                if(onVacation) {
+                    status.style.color = "var(--warning)"; status.innerHTML = `ALERTA<br>${worker.nombre}<br><b>ESTÁ DE VACACIONES</b>`;
+                    setTimeout(() => { nav('v-home'); }, 3000); return;
+                }
+
+                const logEntry = { nombre: worker.nombre, cedula: worker.cedula, cargo: worker.cargo, fecha: now.toLocaleDateString(), hora: now.toLocaleTimeString(), tipo: "ENTRADA", timestamp: Date.now() };
+                const logsHoy = db.logs.filter(l => l.cedula === id && l.fecha === logEntry.fecha);
+                const ultimoLog = logsHoy[logsHoy.length - 1];
+                if (ultimoLog && ultimoLog.tipo === "ENTRADA") logEntry.tipo = "SALIDA";
+
+                if(OfflineModule.isOnline) { db.logs.push(logEntry); save(); } else { OfflineModule.saveLocal(logEntry); }
+
+                status.style.color = "var(--success)"; status.innerHTML = `¡ÉXITO!<br>${worker.nombre}<br><b>${logEntry.tipo} REGISTRADA</b>`;
+                setTimeout(() => { nav('v-home'); }, 2500);
+            } else {
+                status.style.color = "var(--danger)"; status.innerText = "DENEGADO / NO ENCONTRADO";
+                setTimeout(() => { initScanner(); }, 2000); 
+            }
+        });
+    }
+
+    // --- INTERFAZ ---
+    function refreshUI() {
+        const name = db.config.n_inst || "QUANTUM OS";
+        document.getElementById('inst-name-home').innerText = name;
+        document.getElementById('inst-name-admin').innerText = name;
+        document.getElementById('c-inst-name-carnet').innerText = name;
+        
+        const announceBox = document.getElementById('home-announcement');
+        if (db.config.announcement && db.config.announcement.trim() !== "") {
+            announceBox.style.display = "block";
+            document.getElementById('announcement-text').innerText = db.config.announcement;
+            document.getElementById('announcement-input').value = db.config.announcement;
+        } else {
+            announceBox.style.display = "none";
+            document.getElementById('announcement-input').value = "";
+        }
+
+        document.getElementById('c-l-min').src = db.config.l1 || "";
+        document.getElementById('c-l-inst').src = db.config.l2 || "";
+        if(db.config.l2) {
+            document.getElementById('bg-watermark').style.backgroundImage = `url(${db.config.l2})`;
+            document.getElementById('c-watermark-bg').style.backgroundImage = `url(${db.config.l2})`;
+        }
+        
+        document.getElementById('audit-total-count').innerText = `CARGA: ${db.nomina.length} REGISTROS`;
+        renderWorkers(); updateStats(); GestionModule.renderAudit(); 
+    }
+
+    function renderWorkers() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const list = document.getElementById('worker-list');
+        list.innerHTML = "";
+        
+        db.nomina.forEach((e, i) => {
+            const matchesSearch = e.nombre.toLowerCase().includes(query) || e.cedula.includes(query);
+            const matchesFilter = activeFilter === "TODOS" || e.cargo === activeFilter;
+            if(matchesSearch && matchesFilter) {
+                const isActivo = e.activo !== false;
+                const statusIcon = isActivo ? '🟢' : '🔴';
+                let toggle = currentRole === 'su' ? `<label class="switch"><input type="checkbox" ${isActivo?'checked':''} onchange="toggleWorkerStatus(${i})"><span class="slider"></span></label>` : statusIcon;
+                let deleteBtn = currentRole === 'su' ? `<button class="btn btn-outline" style="color:var(--danger); padding:5px" onclick="deleteRecord(${i})">🗑️</button>` : '';
+                list.innerHTML += `<tr style="opacity: ${isActivo ? '1' : '0.5'}"><td>${toggle}</td><td><b>${e.nombre}</b></td><td>${e.cedula}</td><td>$${e.salario || 0}</td><td style="display: flex; gap: 5px;"><button class="btn btn-outline" style="padding:5px" onclick="setPreview(${i})">👁️</button><button class="btn btn-outline" style="color:var(--warning); padding:5px" onclick="loadEdit(${i})">✏️</button>${deleteBtn}</td></tr>`;
+            }
+        });
+    }
+
+    function filterRole(role, btn) {
+        activeFilter = role; document.querySelectorAll('.badge-filter').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); renderWorkers();
+    }
+
+    function exportExcel(tipo) {
+        if(!db.logs || db.logs.length === 0 && tipo !== 'general') return showToast("NO HAY DATOS", "danger");
+        let dataToExport = []; let fileName = ""; const today = new Date().toLocaleDateString();
+        
+        if (tipo === 'general') { dataToExport = db.nomina.map(w => ({ NOMBRE: w.nombre, CEDULA: w.cedula, CARGO: w.cargo, ESTATUS: (w.activo!==false ? "ACTIVO" : "INACTIVO") })); fileName = `NOMINA_GENERAL.xlsx`; } 
+        else if (tipo === 'individual') {
+            if(!currentPreviewCedula) return showToast("SELECCIONE EMPLEADO", "danger");
+            const dateInput = document.getElementById('date-picker-individual').value; 
+            dataToExport = db.logs.filter(l => {
+                let match = (l.cedula === currentPreviewCedula);
+                if(match && dateInput) { const p = l.fecha.split('/'); const p2 = dateInput.split('-'); match = (parseInt(p[0])===parseInt(p2[2]) && parseInt(p[1])===parseInt(p2[1]) && parseInt(p[2])===parseInt(p2[0])); }
+                return match;
+            }).map(l => ({ FECHA: l.fecha, HORA: l.hora, MOVIMIENTO: l.tipo, CARGO: l.cargo })); fileName = `REPORTE_${currentPreviewCedula}.xlsx`;
+        }
+        else if (tipo === 'diario') { dataToExport = db.logs.filter(l => l.fecha === today).map(l => ({ FECHA: l.fecha, HORA: l.hora, NOMBRE: l.nombre, CEDULA: l.cedula, TIPO: l.tipo })); fileName = `ASISTENCIA_DIARIA.xlsx`; }
+        else if (tipo === 'mensual') {
+            const m = document.getElementById('month-picker').value; if(!m) return showToast("SELECCIONE MES", "warning");
+            const [y, mo] = m.split('-'); 
+            dataToExport = db.logs.filter(l => { const p = l.fecha.split('/'); return (parseInt(p[1])===parseInt(mo) && parseInt(p[2])===parseInt(y)); }).map(l => ({ FECHA: l.fecha, HORA: l.hora, NOMBRE: l.nombre, CEDULA: l.cedula, TIPO: l.tipo })); fileName = `ASISTENCIA_MENSUAL_${m}.xlsx`;
+        }
+        const ws = XLSX.utils.json_to_sheet(dataToExport); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Reporte"); XLSX.writeFile(wb, fileName);
+        GestionModule.logActivity(currentRole || "USER", `EXPORTÓ EXCEL: ${tipo}`); showToast("DESCARGADO", "success");
+    }
+
+    function updateStats() {
+        const logList = document.getElementById('logs-list'); logList.innerHTML = "";
+        const sortedLogs = [...db.logs].reverse(); const today = new Date().toLocaleDateString();
+        sortedLogs.slice(0, 100).forEach(l => {
+            let color = l.tipo === 'ENTRADA' ? 'var(--success)' : 'var(--warning)';
+            logList.innerHTML += `<tr><td>${l.fecha}</td><td>${l.hora}</td><td>${l.nombre}</td><td>${l.cedula}</td><td style="color:${color}; font-weight:bold;">${l.tipo}</td></tr>`;
+        });
+        const logsHoy = db.logs.filter(l => l.fecha === today);
+        document.getElementById('s-total').innerText = logsHoy.length;
+        document.getElementById('s-presentes').innerText = new Set(logsHoy.filter(l => l.tipo==='ENTRADA').map(l=>l.cedula)).size;
+        document.getElementById('s-historico').innerText = db.logs.length;
+        document.getElementById('s-last-in').innerText = logsHoy.length > 0 ? logsHoy[logsHoy.length-1].hora : "--:--";
+    }
+
+    function saveWorker() {
+        const n = document.getElementById('r-nom').value.trim().toUpperCase();
+        const c = document.getElementById('r-ced').value.trim();
+        const sal = document.getElementById('r-salario').value;
+        const eIdx = parseInt(document.getElementById('edit-index').value);
+        if(!n || !c) return showToast("FALTAN DATOS", "danger");
+
+        // LÓGICA STORAGE (Subida de Imagen)
+        const fileInput = document.getElementById('foto-input');
+        const saveToDb = (url) => {
+            const workerData = { nombre: n, cedula: c, cargo: document.getElementById('r-car').value, sexo: document.getElementById('r-sex').value, salario: sal, foto: url, activo: eIdx === -1 ? true : db.nomina[eIdx].activo };
+            if(eIdx === -1) { 
+                if(db.nomina.find(x => x.cedula === c)) return showToast("YA EXISTE", "danger");
+                db.nomina.push(workerData); GestionModule.logActivity(currentRole, `CREÓ USUARIO: ${n}`);
+            } else { db.nomina[eIdx] = {...db.nomina[eIdx], ...workerData}; GestionModule.logActivity(currentRole, `EDITÓ USUARIO: ${n}`); }
+            save(); cancelEdit(); showToast("GUARDADO EXITOSAMENTE", "success");
+        };
+
+        if(fileInput.files[0]) {
+            showToast("SUBIENDO FOTO A STORAGE...", "warning");
+            const ref = storage.ref(`fotos/${c}_${Date.now()}`);
+            ref.put(fileInput.files[0]).then(snap => snap.ref.getDownloadURL()).then(url => saveToDb(url))
+            .catch(e => { console.error(e); showToast("ERROR STORAGE", "danger"); saveToDb(""); });
+        } else {
+            const existingFoto = document.getElementById('c-p-img').src;
+            saveToDb(existingFoto.includes("via.placeholder") ? "" : existingFoto);
+        }
+    }
+
+    function deleteRecord(idx) {
+        if(confirm("¿ELIMINAR?")) {
+            const name = db.nomina[idx].nombre; db.nomina.splice(idx, 1); save();
+            GestionModule.logActivity(currentRole, `ELIMINÓ USUARIO: ${name}`); showToast("BORRADO", "warning");
+        }
+    }
+    function toggleWorkerStatus(idx) { db.nomina[idx].activo = !(db.nomina[idx].activo !== false); save(); }
+    
+    function setPreview(idx) {
+        const e = db.nomina[idx]; currentPreviewCedula = e.cedula; 
+        document.getElementById('c-p-nom').innerText = e.nombre; document.getElementById('c-p-ced').innerText = "V-" + e.cedula;
+        document.getElementById('c-p-car').innerText = e.cargo; document.getElementById('c-p-sex').innerText = e.sexo || "NO DEF."; 
+        document.getElementById('c-p-img').src = e.foto || "https://via.placeholder.com/150";
+        document.getElementById('c-p-sig').innerText = e.nombre.split(" ")[0]; 
+        const qrContainer = document.getElementById("c-p-qr"); qrContainer.innerHTML = "";
+        new QRCode(qrContainer, { text: "ID-"+e.cedula, width: 100, height: 100 });
+        showToast(`VISTA PREVIA: ${e.nombre}`, "success");
+    }
+
+    function loadEdit(idx) {
+        const e = db.nomina[idx];
+        document.getElementById('r-nom').value = e.nombre; document.getElementById('r-ced').value = e.cedula;
+        document.getElementById('r-car').value = e.cargo; document.getElementById('r-sex').value = e.sexo;
+        document.getElementById('r-salario').value = e.salario || "";
+        document.getElementById('edit-index').value = idx; setPreview(idx); 
+        document.getElementById('btn-cancel-edit').style.display = "block"; document.getElementById('btn-save').innerText = "ACTUALIZAR REGISTRO";
+        const inputs = ['r-nom', 'r-ced', 'r-car', 'r-sex', 'r-salario'];
+        inputs.forEach(id => document.getElementById(id).disabled = (currentRole === 'ad'));
+    }
+
+    function cancelEdit() {
+        document.getElementById('edit-index').value = "-1"; document.getElementById('r-nom').value = "";
+        document.getElementById('r-ced').value = ""; document.getElementById('r-salario').value = "";
+        document.getElementById('c-p-img').src = "https://via.placeholder.com/150";
+        ['r-nom', 'r-ced', 'r-car', 'r-sex', 'r-salario'].forEach(id => document.getElementById(id).disabled = false);
+        document.getElementById('btn-save').innerText = "GUARDAR (STORAGE)"; document.getElementById('btn-cancel-edit').style.display = "none";
+        currentPreviewCedula = "";
+    }
+
+    function saveMasterConfig() {
+        const nInst = document.getElementById('m-inst-name').value;
+        const passAd = document.getElementById('m-pass-ad').value;
+        const passSu = document.getElementById('m-pass-su').value;
+        if(nInst.trim() !== "") db.config.n_inst = nInst.toUpperCase();
+        if(passAd.trim() !== "") db.config.ad = passAd;
+        if(passSu.trim() !== "") db.config.su = passSu;
+        save(); showToast("NÚCLEO ACTUALIZADO", "success"); nav('v-admin');
+    }
+
+    function showToast(msg, type) {
+        const container = document.getElementById('toast-container'); const t = document.createElement('div');
+        t.className = 'toast'; t.style.background = type === 'success' ? 'var(--success)' : (type==='warning'?'var(--warning)':'var(--danger)');
+        t.innerText = msg; container.appendChild(t); setTimeout(() => t.remove(), 3500);
+    }
+
+    function nav(id) { 
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(id).classList.add('active'); 
+        if(id === 'v-cap') initScanner(); else stopSensors();
+        if(id === 'v-logs') updateStats(); if(id === 'v-dashboard') DashboardModule.render(); if(id === 'v-gestion') GestionModule.renderAudit();
+    }
+
+    function tryLogin() {
+        const email = document.getElementById('auth-email').value;
+        const p = document.getElementById('auth-pass').value;
+
+        // AUTH HÍBRIDO: PRIMERO INTENTA FIREBASE AUTH, SI FALLA, USA LOCAL
+        if(email && p) {
+            auth.signInWithEmailAndPassword(email, p).then(user => {
+                showToast("AUTENTICADO VÍA FIREBASE", "success");
+                currentRole = "su"; document.getElementById('btn-master-config').style.display="block"; nav('v-admin');
+            }).catch(e => {
+                // FALLBACK LOCAL
+                checkLocalAuth(p);
+            });
+        } else {
+            checkLocalAuth(p);
+        }
+    }
+
+    function checkLocalAuth(p) {
+        if(p === db.config.su) { currentRole="su"; document.getElementById('btn-master-config').style.display="block"; nav('v-admin'); } 
+        else if(p === db.config.ad) { currentRole="ad"; document.getElementById('btn-master-config').style.display="none"; nav('v-admin'); } 
+        else { showToast("CONTRASEÑA INCORRECTA", "danger"); }
+        document.getElementById('auth-pass').value = "";
+    }
+
+    function previewImg(i) { if(i.files && i.files[0]) { const r = new FileReader(); r.onload = (e) => document.getElementById('c-p-img').src = e.target.result; r.readAsDataURL(i.files[0]); } }
+    function uploadLogo(input, key) { const reader = new FileReader(); reader.onload = (e) => { db.config[key] = e.target.result; refreshUI(); }; reader.readAsDataURL(input.files[0]); }
+    function downloadCard() { html2canvas(document.getElementById('carnet-render'), {scale:3, useCORS: true}).then(c => { saveAs(c.toDataURL(), `CARNET_${Date.now()}.png`); }); }
+
+    PWAModule.init(); OfflineModule.init();
+    setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString(); }, 1000);
+</script>
+</body>
+</html>
