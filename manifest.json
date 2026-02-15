@@ -1,7 +1,7 @@
 {
   "name": "Sistema de Asistencia Quantum",
   "short_name": "Asistencia",
-  "start_url": "./AISTENCIA%20INSTITUCIONAL.html",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#050505",
   "theme_color": "#00f2ff",
@@ -12,4 +12,5 @@
       "type": "image/png"
     }
   ]
+
 }
